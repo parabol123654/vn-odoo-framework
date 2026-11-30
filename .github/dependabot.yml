@@ -1,0 +1,87 @@
+# Keeps the GitHub Actions used by .github/workflows/ci.yml up to date.
+#
+# GitHub reads this file from the default branch (20.0) only, and opens
+# update pull requests against the default branch unless target-branch says
+# otherwise. So this file lists every maintained branch, one entry each, and
+# is the same on all branches.
+#
+# The updates are grouped: one grouped pull request per branch per week.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "20.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "19.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "18.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "17.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "16.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "15.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "14.0"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[IMP] CI"
+    groups:
+      github-actions:
+        patterns: ["*"]
