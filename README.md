@@ -149,9 +149,18 @@ all six modules on Odoo 17.0 with PostgreSQL 16. It also runs the
 `.pre-commit-config.yaml` hooks on the files a change adds
 (new code must pass them; existing files predate the formatter).
 
+## Contributing
+
+Bug reports, fixes and ports are welcome.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the two test
+suites, lint, the commit conventions and how a change is ported across the
+14.0 – 20.0 branches. Report security problems by email, not in an issue, as
+described in [SECURITY.md](SECURITY.md).
+
 ## License and support
 
-[AGPL-3.0](LICENSE). Copyright 2026 Manh Nguyen.
+[AGPL-3.0](LICENSE). Copyright 2026 Manh Nguyen. Contributions are
+accepted under the same licence ([CONTRIBUTING.md](CONTRIBUTING.md#license)).
 
 Support: parabol123654@gmail.com ·
 [Issues](https://github.com/parabol123654/vn-odoo-framework/issues)
