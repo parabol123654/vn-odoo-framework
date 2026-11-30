@@ -18,7 +18,7 @@ The text is the company's: it starts from the previous year's notes, or from
 the template the first time, and is edited freely until the notes are locked.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from markupsafe import Markup
 
@@ -269,9 +269,27 @@ class VnFsNote(models.Model):
             if not note.computed_on:
                 raise UserError(_(
                     "Compute the figures before locking the notes."))
+            if note._ledger_lock_date() < note.date_to:
+                raise UserError(_(
+                    "Lock the books up to %(date)s first (Lock Date), then "
+                    "lock the notes.",
+                    date=note.date_to.strftime('%d/%m/%Y')))
             note.with_context(vn_fs_note_state=True).write({
                 'state': 'locked', 'locked_on': fields.Datetime.now(),
                 'locked_by': self.env.uid})
+
+    def _ledger_lock_date(self):
+        """The day up to which the company's books are locked.
+
+        The notes are filed with the year's statements, so they are locked
+        only once the year can no longer change in the ledger. The company's
+        lock date for all users counts, not the current user's
+        (``_get_user_fiscal_lock_date``): the lock date for non-advisers
+        (``period_lock_date``) still lets advisers post. There is no hard
+        lock date before 18.0.
+        """
+        self.ensure_one()
+        return self.company_id.fiscalyear_lock_date or date.min
 
     def action_unlock(self):
         if not self.env.user.has_group('account.group_account_manager'):

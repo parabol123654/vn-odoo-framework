@@ -85,6 +85,10 @@ class _NoteBooks(AccountTestInvoicingCommon):
         self._post('2026-12-31', (self.revenue, 1000.0),
                    (self.expense, -250.0), (self.retained, -750.0))
 
+    def _lock_books(self, day):
+        """Lock the ledger up to ``day``: notes lock only once it is."""
+        self.company.fiscalyear_lock_date = day
+
     def _note(self, year):
         return self.env['vn.fs.note'].create({
             'company_id': self.company.id,
@@ -247,6 +251,7 @@ class TestFsNoteTT133(_NoteBooks):
         last.action_compute()
         self._row(last, 'V.1', 'bank').current = 777.0
         last.action_compute()
+        self._lock_books('2025-12-31')
         last.action_lock()
         note = self._note(2026)
         self.assertEqual(note.previous_note_id, last)
@@ -261,6 +266,7 @@ class TestFsNoteTT133(_NoteBooks):
         item = last.item_ids.filtered(lambda i: i.reference == 'I.1')
         item.content = '<p>Công ty TNHH một thành viên</p>'
         last.action_compute()
+        self._lock_books('2025-12-31')
         last.action_lock()
         note = self._note(2026)
         self.assertIn('Công ty TNHH một thành viên', str(
@@ -273,6 +279,7 @@ class TestFsNoteTT133(_NoteBooks):
     # -- locking, security, printing -----------------------------------
     def test_locked_notes_cannot_change(self):
         self._books()
+        self._lock_books('2026-12-31')
         note = self._note(2026)
         with self.assertRaises(UserError):
             note.action_lock()              # not computed yet
@@ -290,6 +297,58 @@ class TestFsNoteTT133(_NoteBooks):
         with self.assertRaises(UserError):
             note.write({'state': 'draft'})
         self.assertEqual(note.state, 'locked')
+
+    def test_lock_refused_while_the_books_are_open(self):
+        """No lock date: the year can still change in the ledger, so the
+        notes filed with its statements cannot be locked yet."""
+        self._books()
+        note = self._note(2026)
+        note.action_compute()
+        self.assertFalse(self.company.fiscalyear_lock_date)
+        with self.assertRaisesRegex(UserError,
+                                    r'31/12/2026.*Lock Date'):
+            note.action_lock()
+        self.assertEqual(note.state, 'draft')
+        self.assertFalse(note.locked_on)
+
+    def test_lock_refused_before_the_year_end_is_locked(self):
+        """Books locked up to 30/06/2026 only: the second half of the year
+        is still open."""
+        self._books()
+        note = self._note(2026)
+        note.action_compute()
+        self._lock_books('2026-06-30')
+        with self.assertRaisesRegex(UserError, '31/12/2026'):
+            note.action_lock()
+        self.assertEqual(note.state, 'draft')
+
+    def test_lock_once_the_books_are_locked(self):
+        """Books locked up to the notes' year end, or later: the notes
+        lock."""
+        self._books()
+        last = self._note(2025)
+        last.action_compute()
+        note = self._note(2026)
+        note.action_compute()
+        self._lock_books('2026-12-31')
+        (last | note).action_lock()
+        self.assertEqual((last.state, note.state), ('locked', 'locked'))
+        self.assertTrue(note.locked_on)
+
+    def test_unlock_is_unchanged(self):
+        """Unlocking does not look at the lock dates: an accounting manager
+        reopens locked notes while the books stay locked."""
+        self._books()
+        note = self._note(2026)
+        note.action_compute()
+        self._lock_books('2026-12-31')
+        note.action_lock()
+        self.assertEqual(note.state, 'locked')
+        self.assertTrue(
+            self.env.user.has_group('account.group_account_manager'))
+        note.action_unlock()
+        self.assertEqual(note.state, 'draft')
+        self.assertFalse(note.locked_on)
 
     @mute_logger('odoo.sql_db')
     def test_one_note_per_form_and_year(self):
@@ -393,6 +452,7 @@ class TestFsNoteTT99(_NoteBooks):
         last.action_compute()
         self._row(last, 'V.27a', 'cy_inc_1').current = 2000.0
         last.action_compute()
+        self._lock_books('2025-12-31')
         last.action_lock()
         note = self._note(2026)
         note.action_compute()
