@@ -35,7 +35,7 @@ Assets Management
 .. note::
 
    ``vn_account_asset`` is OCA's ``account_asset_management`` (branch
-   18.0) without its XLSX report, vendored in
+   18.0) without its XLSX and asset analysis reports, vendored in
    `vn-odoo-framework <https://github.com/parabol123654/vn-odoo-framework>`_
    so the Vietnamese fixed-asset books install from that repository alone.
    It is renamed because the Odoo Apps Store reserves the name

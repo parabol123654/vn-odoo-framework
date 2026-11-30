@@ -68,5 +68,5 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Verified
 
-- Installed on a fresh Odoo 18.0 database with demo data (all five modules, with OCA `account_asset_management` 18.0): every report opens on screen and exports to Excel, and the module tests pass. Figures have not yet been reconciled against a company's own books.
+- Installed on a fresh Odoo 18.0 database with demo data (vn_core and the four report modules): every report opens on screen and exports to Excel, and the module tests pass. The asset reports were checked this way with OCA's `account_asset_management`, before it was vendored as `vn_account_asset`; with `vn_account_asset` they have so far only been run by the module tests. Figures have not yet been reconciled against a company's own books.
 - Upgrading from the previous release on a database where one statement line had been edited by hand: the shipped lines are corrected, the edited line is kept, and the statements match the new data.
