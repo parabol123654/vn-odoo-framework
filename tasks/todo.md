@@ -1,6 +1,6 @@
 # Todo — hardening V1 (see tasks/plan.md)
 
-- [ ] Task 1: Fiscal year ending 29 February
+- [x] Task 1: Fiscal year ending 29 February
 - [ ] Task 2: Notes lock follows the ledger lock
 - [ ] Task 3: Revaluation proposes loan accounts
 - [ ] Checkpoint: Phase 1 (all suites green on 14.0–20.0)
