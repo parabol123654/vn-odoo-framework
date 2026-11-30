@@ -46,6 +46,14 @@ class VnCurrencyLedgerWizard(models.TransientModel):
         values['foreign_currency'] = self.foreign_currency_id
         return values
 
+    def _xlsx_layout(self):
+        return 'currency_ledger'
+
+    def _xlsx_doc_values(self):
+        values = super()._xlsx_doc_values()
+        values['foreign_currency'] = self.foreign_currency_id.name
+        return values
+
     def _screen_template(self):
         return 'l10n_vn_vas_reports.currency_ledger_screen'
 

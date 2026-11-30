@@ -37,6 +37,8 @@
                             class="btn-primary"/>
                     <button name="action_print_pdf" type="object" string="Print PDF"
                             class="btn-secondary"/>
+                    <button name="action_export_xlsx" type="object" string="Export Excel"
+                            class="btn-secondary"/>
                     <button string="Cancel" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
