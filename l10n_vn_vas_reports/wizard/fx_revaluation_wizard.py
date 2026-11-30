@@ -14,11 +14,16 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.vn_core.domain.financial_statement.expression import (
+    AccountExpression,
+)
 from odoo.addons.vn_core.domain.ledger.calculators.revaluation import (
     PAYABLE, RECEIVABLE, RevaluationCalculator,
 )
 
 SIDES = {'receivable': RECEIVABLE, 'payable': PAYABLE}
+# Vay và nợ thuê tài chính (TK 341): foreign-currency loans.
+LOAN_EXPRESSION = '341*'
 
 
 class VnFxRevaluationWizard(models.TransientModel):
@@ -49,11 +54,20 @@ class VnFxRevaluationWizard(models.TransientModel):
 
     @api.model
     def _default_accounts(self):
-        return self.env['account.account'].search([
-            ('company_id', '=', self.env.company.id),
+        """Cash, bank, receivables and payables by type, plus loans by code.
+
+        Foreign-currency loans are monetary items under VAS, but no account
+        type marks them: l10n_vn types 341 as a payable or a plain liability
+        depending on the version, so they are picked by code as well.
+        """
+        accounts = self.env['account.account']
+        company = [('company_id', '=', self.env.company.id)]
+        loans = AccountExpression.resolve(LOAN_EXPRESSION,
+                                          accounts.search(company))
+        return accounts.search(company + [
             ('internal_type', 'in', ('liquidity', 'receivable',
                                      'payable')),
-        ])
+        ]) | accounts.browse([a.id for a in loans])
 
     @api.model
     def _default_413(self):
