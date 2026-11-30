@@ -31,8 +31,13 @@ A sheet is described as::
         'name': 'So Cai',                       # tab name, <= 31 chars
         'heading': ['Đơn vị: ...', '...'],      # rows printed above the table
         'columns': [(label, width, kind), ...], # kind: text|date|number|money
+        'column_letters': ['A', 'B', 1, ...],   # optional, see below
         'rows': [(style, [value, ...]), ...],   # style: '', group, total, italic
     }
+
+``column_letters`` is the row of column letters and numbers a statutory form
+prints under its headings (A, B, C, 1, 2, ...). It is written as part of the
+header, not as a data row, so sorting or filtering the sheet cannot move it.
 """
 
 import io
@@ -154,6 +159,12 @@ class VnXlsxWriter:
             page.set_column(index, index, width)
         header_row = row
         row += 1
+
+        if sheet.get('column_letters'):
+            for index, letter in enumerate(sheet['column_letters']):
+                page.write(row, index, letter, formats['header'])
+            header_row = row
+            row += 1
 
         for style, values in sheet.get('rows') or []:
             for index, value in enumerate(values):
