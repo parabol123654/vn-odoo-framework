@@ -146,6 +146,11 @@ class TestNonCalendarOpeningColumn(AccountTestInvoicingCommon):
             self.skipTest("the wizard no longer builds a comparative filter")
         self.assertEqual(wizard._comparative_filter().date_to, date(2026, 3, 31))
 
+    def test_drill_down_opens_on_the_fiscal_year_start(self):
+        """B01 drill-down: the ledger opens on 1 April, the start of the
+        April-March year that holds REPORT_DATE, not on 1 January."""
+        self.assertEqual(self._wizard()._drill_date_from(), date(2026, 4, 1))
+
     def test_notes_year_follows_the_fiscal_year(self):
         """B09: the default year is the last closed April-March year, and the
         comparative ("đầu năm") reads the year before it."""
