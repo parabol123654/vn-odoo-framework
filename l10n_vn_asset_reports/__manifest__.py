@@ -15,10 +15,10 @@
     # Split out because these reports need an asset subledger, and
     # Odoo 17 Community has none — the data comes from vn_account_asset,
     # OCA's account_asset_management (OCA/account-financial-tools, branch
-    # 17.0) vendored in this repository without its XLSX report, and renamed
-    # because the Apps Store keeps that name for OCA's module. A company
-    # keeping ordinary books without asset accounting has no reason to
-    # install that stack.
+    # 17.0) vendored in this repository without its XLSX and asset analysis
+    # reports, and renamed because the Apps Store keeps that name for OCA's
+    # module. A company keeping ordinary books without asset accounting has
+    # no reason to install that stack.
     'depends': ['vn_core', 'l10n_vn_vas_reports', 'vn_account_asset'],
     'data': [
         'security/vn_asset_report_groups.xml',
