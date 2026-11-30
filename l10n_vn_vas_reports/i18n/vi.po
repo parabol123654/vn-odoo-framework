@@ -660,6 +660,13 @@ msgid "Lock"
 msgstr "Khóa"
 
 #. module: l10n_vn_vas_reports
+#. odoo-python
+#: code:addons/l10n_vn_vas_reports/models/vn_fs_note.py:0
+#, python-format
+msgid "Lock the books up to %(date)s first (Global Lock Date), then lock the notes."
+msgstr "Hãy khóa sổ đến ngày %(date)s trước (Ngày khoá sổ chung), rồi mới khóa bản thuyết minh."
+
+#. module: l10n_vn_vas_reports
 #: model:ir.model.fields,field_description:l10n_vn_vas_reports.field_vn_balance_sheet_wizard__mapping_id
 #: model:ir.model.fields,field_description:l10n_vn_vas_reports.field_vn_cash_flow_wizard__mapping_id
 #: model:ir.model.fields,field_description:l10n_vn_vas_reports.field_vn_income_statement_wizard__mapping_id
