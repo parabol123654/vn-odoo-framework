@@ -49,6 +49,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 - The TT133 balance sheet B01a-DNN, income statement B02-DNN and cash flow statement B03-DNN now follow the line numbers and line definitions of the circular's appendix.
 - Liabilities are split into short and long term by the due date of the journal item (more than twelve months after the report date is long term).
 - The B09 notes can only be locked once the books are locked for their year: Lock refuses while the company's (or a parent company's) Global Lock Date and Hard Lock Date are both before the notes' year end, and says which date to set. Unlocking is unchanged.
+- The foreign currency revaluation also proposes the company's loan accounts (341*): foreign-currency loans are monetary items under VAS. They are picked by code, since l10n_vn gives them no account type of their own; cash, bank, receivable and payable accounts are still proposed by type.
 
 ### Fixed
 
