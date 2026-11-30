@@ -4,6 +4,7 @@
 
 from datetime import date
 
+from odoo.fields import Command
 from odoo.tests import tagged
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -69,3 +70,29 @@ class TestFx(AccountTestInvoicingCommon):
         reversal = self.env['account.move'].search(
             [('reversed_entry_id', '=', move.id)])
         self.assertEqual(reversal.date, date(2026, 7, 1))
+
+    def test_revaluation_proposes_loan_accounts(self):
+        # Foreign-currency loans (341) are monetary items under VAS. l10n_vn
+        # types 3411x as payable on 18+, the other 341 accounts (and all of
+        # them before 18) as plain liabilities: cover both.
+        Account = self.env['account.account']
+        loan = Account.create({
+            'code': '341200', 'name': 'Vay ngoại tệ dài hạn',
+            'user_type_id': self.env.ref(
+                'account.data_account_type_non_current_liabilities').id})
+        payable_loan = Account.create({
+            'code': '341100', 'name': 'Vay ngoại tệ ngắn hạn',
+            'user_type_id': self.env.ref(
+                'account.data_account_type_payable').id,
+            'reconcile': True})
+        Wizard = self.env['vn.fx.revaluation.wizard']
+        wizard = Wizard.create({'revaluation_account_id': self.account_413.id})
+        self.assertIn(loan, wizard.account_ids)
+        self.assertIn(payable_loan, wizard.account_ids)
+        self.assertIn(self.receivable, wizard.account_ids)
+        self.assertNotIn(self.account_413, wizard.account_ids)
+
+        explicit = Wizard.create({
+            'account_ids': [Command.set(self.receivable.ids)],
+            'revaluation_account_id': self.account_413.id})
+        self.assertEqual(explicit.account_ids, self.receivable)
