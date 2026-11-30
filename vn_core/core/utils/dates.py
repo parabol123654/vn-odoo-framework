@@ -16,18 +16,26 @@ def _clamped(year, month, day):
     return date(year, month, min(day, calendar.monthrange(year, month)[1]))
 
 
+def _year_end(year, last_day, last_month):
+    """Fiscal year end in ``year``, by Odoo's ``date_utils.get_fiscal_year``
+    rule: in February a last day of 28 or 29 means the last day of the month."""
+    if last_month == 2 and last_day in (28, 29):
+        last_day = 29
+    return _clamped(year, last_month, last_day)
+
+
 def fiscal_year_end(date_ref, last_day=31, last_month=12):
     """Last day of the fiscal year containing ``date_ref``."""
-    candidate = _clamped(date_ref.year, last_month, last_day)
+    candidate = _year_end(date_ref.year, last_day, last_month)
     if date_ref <= candidate:
         return candidate
-    return _clamped(date_ref.year + 1, last_month, last_day)
+    return _year_end(date_ref.year + 1, last_day, last_month)
 
 
 def fiscal_year_start(date_ref, last_day=31, last_month=12):
     """First day of the fiscal year containing ``date_ref``."""
     end = fiscal_year_end(date_ref, last_day, last_month)
-    previous = _clamped(end.year - 1, end.month, end.day)
+    previous = _year_end(end.year - 1, last_day, last_month)
     return previous + timedelta(days=1)
 
 

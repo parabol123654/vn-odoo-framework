@@ -61,6 +61,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 - Notes on the report wizards show in Vietnamese again. Their catalogue entries had lost the line breaks Odoo matches the view text on, so they stayed in English on a Vietnamese database.
 - Aged balances, partner ledger and cash book open on Odoo 17: they filtered accounts on `company_ids`, which only exists from 18.0.
 - The module tests run on a current Odoo 17.0 image (date filters).
+- Fiscal years ending on 28 or 29 February follow Odoo's rule, so the P&L opening balances reset on the right day: 29 February of a leap year closes the year ending 28 February (it used to open the next one), and the year after a leap year ending 29 February starts on 1 March, not on 29 February, a day of the previous year.
 
 ### Verified
 
