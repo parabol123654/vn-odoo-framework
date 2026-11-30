@@ -40,6 +40,13 @@ User stories / acceptance:
    analysis report, and the CHANGELOG "Verified" lines no longer claim OCA's
    module.
 
+7. **Project files for contributors** (owner request, 2026-12-01): every
+   branch has a CONTRIBUTING.md (how to set up, run the two test suites, lint,
+   branch/commit/PR conventions, porting across 14.0–20.0), a SECURITY.md,
+   issue and pull request templates, CODEOWNERS, and Dependabot keeping the
+   GitHub Actions versions current. The existing LICENSE (AGPL-3) stays; the
+   README points to it and to CONTRIBUTING.
+
 ## Tech Stack
 
 Odoo Community 14.0 – 20.0 (one git branch each), Python 3.8 – 3.12,

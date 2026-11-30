@@ -103,6 +103,20 @@ approved). One commit per task per branch.
     `vn_account_asset/static/description/index.html`.
   - Dependencies: none. Scope: XS.
 
+- [ ] **Task 7: Contributor and repository files** (owner request,
+  2026-12-01) — CONTRIBUTING.md, SECURITY.md, `.github/ISSUE_TEMPLATE/`
+  (bug report, feature request, config.yml), `.github/pull_request_template.md`,
+  `.github/CODEOWNERS`, `.github/dependabot.yml` (github-actions, weekly), README
+  "Contributing" / "License" pointers. LICENSE (AGPL-3) unchanged.
+  - Acceptance: files exist on all seven branches with branch-correct versions
+    (Odoo/Python per branch); YAML files validate (dependabot schema, issue
+    form schema); pre-commit passes on them; CONTRIBUTING's commands are the
+    ones CI runs.
+  - Verify: check-jsonschema on dependabot.yml and issue forms; pre-commit.
+  - Files: CONTRIBUTING.md, SECURITY.md, .github/*, README.md.
+  - Dependencies: none (Task 6 touches README too — commit separately).
+    Scope: S (text only).
+
 ### Checkpoint: Complete
 - [ ] All six stories of SPEC.md hold on 14.0–20.0
 - [ ] Every task has tests that failed before (Tasks 1–4) or guard it (Task 5)
