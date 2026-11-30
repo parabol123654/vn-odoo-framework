@@ -5,8 +5,8 @@
 
 # Port of OCA/account-financial-tools 19.0 account_asset_management to 20.0,
 # kept here until OCA publishes its own 20.0 branch. The XLSX asset report
-# (and its report_xlsx_helper dependency) is left out: the Vietnamese books
-# come from l10n_vn_asset_reports.
+# (and its report_xlsx_helper dependency) and the asset analysis report are
+# left out: the Vietnamese books come from l10n_vn_asset_reports.
 #
 # Renamed from account_asset_management because the Odoo Apps Store reserves
 # that technical name for OCA's module and refuses another one under it. The

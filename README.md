@@ -62,7 +62,7 @@ balances is under Accounting → Closing → Foreign Currency Revaluation.
 2. `vn_account_asset` is OCA's asset module `account_asset_management`
    (Noviat, OCA, AGPL-3) from
    [OCA/account-financial-tools](https://github.com/OCA/account-financial-tools)
-   branch 19.0, ported to 20.0 without its XLSX report. It is renamed because
+   branch 19.0, ported to 20.0 without its XLSX and asset analysis reports. It is renamed because
    the Odoo Apps Store reserves the name `account_asset_management` for OCA's
    own module; the two cannot be installed together. The data model is the
    same, so once OCA publishes a 20.0 branch a database can move to it, but

@@ -67,5 +67,5 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Verified
 
-- Installed on a fresh Odoo 20.0 database with demo data (four modules; the fixed-asset modules, ported since, have not been installed on Odoo yet): every report opens on screen and exports to Excel, and the module tests pass. Figures have not yet been reconciled against a company's own books.
+- Installed on a fresh Odoo 20.0 database with demo data (four modules; `vn_account_asset` and `l10n_vn_asset_reports`, ported since, have so far only been installed by the module tests): every report opens on screen and exports to Excel, and the module tests pass. Figures have not yet been reconciled against a company's own books.
 - Upgrading from the previous release on a database where one statement line had been edited by hand: the shipped lines are corrected, the edited line is kept, and the statements match the new data.
