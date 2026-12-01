@@ -82,11 +82,11 @@ class VnFxRevaluationWizard(models.TransientModel):
         return accounts
 
     # ------------------------------------------------------------------
-    def _balances(self):
+    def _balances(self, accounts):
         company = self.company_id
         groups = self.env['account.move.line']._read_group(
             [('company_id', '=', company.id),
-             ('account_id', 'in', self.account_ids.ids),
+             ('account_id', 'in', accounts.ids),
              ('currency_id', '!=', company.currency_id.id),
              ('parent_state', '=', 'posted'),
              ('date', '<=', self.date)],
@@ -94,6 +94,28 @@ class VnFxRevaluationWizard(models.TransientModel):
             ['amount_currency:sum', 'balance:sum'])
         return {(account.id, partner.id or None, currency.id): (fx, balance)
                 for account, partner, currency, fx, balance in groups}
+
+    def _check_deprecated(self):
+        """Refuse while a deprecated monetary account holds a foreign balance.
+
+        Odoo's own error names one account only.
+        """
+        company = self.company_id
+        accounts = self.with_company(company)._default_accounts()
+        deprecated = accounts.filtered('deprecated')
+        sides = {a.id: SIDES[a.account_type] for a in deprecated
+                 if a.account_type in SIDES}
+        currencies = self.env['res.currency']
+        held = {key[0] for key, (fx, balance) in self._balances(deprecated).items()
+                if fx * sides.get(key[0], 0) >= 0
+                and (not currencies.browse(key[2]).is_zero(fx)
+                     or not company.currency_id.is_zero(balance))}
+        deprecated = deprecated.filtered(lambda a: a.id in held)
+        if deprecated:
+            raise UserError(_(
+                "Deprecated accounts still hold a foreign-currency balance: %s; "
+                "reactivate them to revalue.",
+                ', '.join(deprecated.mapped('code'))))
 
     def _reopen(self):
         return {'type': 'ir.actions.act_window', 'res_model': self._name,
@@ -104,7 +126,7 @@ class VnFxRevaluationWizard(models.TransientModel):
         self.ensure_one()
         company = self.company_id
         currencies = self.env['res.currency'].browse(
-            sorted({key[2] for key in self._balances()}))
+            sorted({key[2] for key in self._balances(self.account_ids)}))
         self.rate_ids = [Command.clear()] + [
             Command.create({
                 'currency_id': currency.id,
@@ -115,8 +137,9 @@ class VnFxRevaluationWizard(models.TransientModel):
 
     def action_post(self):
         self.ensure_one()
+        self._check_deprecated()
         rates = {line.currency_id.id: line.rate for line in self.rate_ids}
-        balances = self._balances()
+        balances = self._balances(self.account_ids)
         missing = {key[2] for key in balances} - set(rates)
         if missing:
             raise UserError(_("Load the closing rates first: no rate for %s.")

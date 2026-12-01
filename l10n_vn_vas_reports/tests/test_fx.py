@@ -4,6 +4,7 @@
 
 from datetime import date
 
+from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import tagged
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -31,6 +32,37 @@ class TestFx(AccountTestInvoicingCommon):
             ('account_id', '=', self.receivable.id),
             ('parent_state', '=', 'posted'), ('date', '<=', at)])
         return sum(lines.mapped('balance'))
+
+    def _fx_entry(self, account, amount_currency, when):
+        """Post ``amount_currency`` EUR on ``account`` at January's rate."""
+        move = self.env['account.move'].create({
+            'move_type': 'entry', 'date': when,
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [
+                Command.create({
+                    'account_id': account.id, 'name': 'test',
+                    'currency_id': self.eur.id,
+                    'amount_currency': amount_currency,
+                    'balance': 2 * amount_currency}),
+                Command.create({
+                    'account_id':
+                        self.company_data['default_account_revenue'].id,
+                    'name': 'test', 'balance': -2 * amount_currency}),
+            ]})
+        move.action_post()
+        return move
+
+    def _other_receivable(self):
+        return self.env['account.account'].create({
+            'code': '131200', 'name': 'Phải thu khách hàng ngoại tệ',
+            'account_type': 'asset_receivable', 'reconcile': True})
+
+    def _revaluation_wizard(self):
+        wizard = self.env['vn.fx.revaluation.wizard'].create({
+            'date': '2026-06-30',
+            'revaluation_account_id': self.account_413.id})
+        wizard.action_load_rates()
+        return wizard
 
     def test_currency_ledger_shows_both_amounts(self):
         wizard = self.env['vn.currency.ledger.wizard'].create({
@@ -85,3 +117,31 @@ class TestFx(AccountTestInvoicingCommon):
             'account_ids': [Command.set(self.receivable.ids)],
             'revaluation_account_id': self.account_413.id})
         self.assertEqual(explicit.account_ids, self.receivable)
+
+    def test_revaluation_refuses_deprecated_account_with_a_foreign_balance(self):
+        # Refused up front with every account named: Odoo's own
+        # deprecated-account error names one account only.
+        account = self._other_receivable()
+        self._fx_entry(account, 50.0, '2026-02-01')
+        account.deprecated = True
+        wizard = self._revaluation_wizard()
+        with self.assertRaisesRegex(UserError, 'Deprecated accounts .*131200'):
+            wizard.action_post()
+
+    def test_revaluation_ignores_deprecated_account_at_zero(self):
+        account = self._other_receivable()
+        self._fx_entry(account, 50.0, '2026-02-01')
+        self._fx_entry(account, -50.0, '2026-02-02')
+        account.deprecated = True
+        wizard = self._revaluation_wizard()
+        move = self.env['account.move'].browse(wizard.action_post()['res_id'])
+        self.assertEqual(move.state, 'posted')
+
+    def test_revaluation_ignores_deprecated_advance(self):
+        # A credit on a receivable is an advance, which is not revalued.
+        account = self._other_receivable()
+        self._fx_entry(account, -50.0, '2026-02-01')
+        account.deprecated = True
+        wizard = self._revaluation_wizard()
+        move = self.env['account.move'].browse(wizard.action_post()['res_id'])
+        self.assertEqual(move.state, 'posted')
