@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# Test conventions: unittest names (setUpClass), self-describing test
+# names, and calls to the wizards' private helpers under test.
+# pylint: disable=missing-class-docstring,missing-function-docstring
+# pylint: disable=invalid-name,protected-access
 """Excel layout of the foreign-currency ledger (S32-DN). No Odoo.
 
 The layouts live in ``l10n_vn_vas_reports/report/xlsx_layouts.py``, a module
@@ -64,6 +68,7 @@ class TestCurrencyLedgerLayout(unittest.TestCase):
         return sheet
 
     def setUp(self):
+        super().setUp()
         # One USD opening of 100 (2,500,000), a debit of 200 (5,100,000) and a
         # credit of 50 (1,300,000) in April; see test_currency.
         self.sheet = self._sheet(test_currency.TestCurrencyLedger.lines)
