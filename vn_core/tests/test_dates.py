@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# Test conventions: unittest names (setUpClass), self-describing test
+# names, and calls to the wizards' private helpers under test.
+# pylint: disable=missing-class-docstring,missing-function-docstring
+# pylint: disable=invalid-name,protected-access
 """Fiscal-year helpers checked day by day against Odoo's rule.
 
 ``odoo.tools.date_utils.get_fiscal_year`` decides which fiscal year a date
