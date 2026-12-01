@@ -6,7 +6,9 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Added
 
+- `vn_account_asset`: OCA's asset subledger `account_asset_management` (OCA/account-financial-tools branch 18.0), vendored under another name so the fixed-asset books install from this repository alone. Left out: the XLSX asset report, the asset analysis report, its tests, and the `report_xlsx_helper` dependency; the rest is OCA's code with the module name changed.
 - Sổ chi tiết thanh toán với người mua (người bán) bằng ngoại tệ, mẫu S32-DN: the partner ledger in one foreign currency, with the rate and the currency and converted amounts in columns 1–10 as TT99 and TT200 print them.
+- S32-DN exports to Excel: the wizard has an "Export Excel" button, and the sheet follows the printed form — columns A–E and 1–10 under the headings, the rate and each foreign-currency amount beside its converted amount, and the opening balance, period totals and closing balance of every partner and account. "Export Excel" in the on-screen viewer no longer fails on this book.
 - Đánh giá lại các khoản mục tiền tệ có gốc ngoại tệ (Accounting → Accounting → Foreign Currency Revaluation): restates cash, bank, receivable, payable and loan balances at the closing rate entered per currency (proposed from Odoo's rate). The difference goes through 413 with its net transferred to 515 or 635 in the same entry. Advances are not revalued. The entry is reversed the next day, because Odoo computes the realised difference of a later payment from the invoice's own rate.
 - Kết chuyển cuối kỳ (Accounting → Accounting → Period-End Closing): moves sales deductions (521) onto 511, revenue, income and expense accounts to 911, and the result, including any balance already on 911, to 4212 (profit to the credit, loss to the debit), from the selected company's fiscal-year-to-date balances (branches excluded) that include earlier closings of the year, so a second run finds nothing. It refuses to post while a deprecated account in scope still has a balance, or when 911/4212 are not in the income statement's closing expression (the statement would read zero). Account expressions default from the company's circular (no 521 and no 641 under TT133). Under TT200 the deduction transfer is its own entry, because B02-DN item 02 reads the debit of 511; under TT99, where item 02 reads 521, it goes into the closing entry, which the income statement leaves out.
 - 01/GTGT: section headings I–III numbered as on the printed form; items 23a/24a (of which imported goods), 32a, 39a, 40b and 40, and for periods from October 2026 the Thông tư 89/2026 items 32b and 34a with the new formulas of items 27 and 34. Items 40b and 42 are checked against 40a and 41.
@@ -35,6 +37,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- `l10n_vn_asset_reports` now depends on `vn_account_asset` instead of OCA's `account_asset_management`, so OCA/account-financial-tools and OCA/reporting-engine no longer have to be on `addons_path`. The module is renamed because the Odoo Apps Store keeps the name `account_asset_management` for OCA's own module. `vn_account_asset` excludes `account_asset_management` and `account_asset`, so it cannot be installed next to either. A database that has OCA's `account_asset_management` installed is not moved over automatically: before upgrading `l10n_vn_asset_reports`, migrate it by renaming the module (its `ir_module_module` row and its `ir_model_data` records and XML ids) from `account_asset_management` to `vn_account_asset`, or uninstall `l10n_vn_asset_reports` and OCA's module and install `vn_account_asset` and `l10n_vn_asset_reports` again (which deletes the asset records). Rehearse it on a copy of the database.
 - Vietnamese for the wizard fields, help text, report and module names of the inventory, manufacturing and fixed-asset modules. Their summaries name TT200, TT133 and TT99.
 - Vietnamese for the screens of the B09 notes, the company settings for the notes and the statement mappings: field labels, help, choices and view text (about 270 terms). Store screenshots now show the Vietnamese interface.
 - Store pages of all five modules in Vietnamese, banners naming TT99, and a comparison of TT200, TT133 and TT99 on the Vietnam VAS Reports page.
@@ -46,6 +49,8 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 - The TT133 balance sheet B01a-DNN, income statement B02-DNN and cash flow statement B03-DNN now follow the line numbers and line definitions of the circular's appendix.
 - Liabilities are split into short and long term by the due date of the journal item (more than twelve months after the report date is long term).
+- The B09 notes can only be locked once the books are locked for their year: Lock refuses while the company's (or a parent company's) Global Lock Date and Hard Lock Date are both before the notes' year end, and says which date to set. Unlocking is unchanged.
+- The foreign currency revaluation also proposes the company's loan accounts (341*): foreign-currency loans are monetary items under VAS. They are picked by code, since l10n_vn gives them no account type of their own; cash, bank, receivable and payable accounts are still proposed by type.
 
 ### Fixed
 
@@ -59,8 +64,10 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 - Notes on the report wizards show in Vietnamese again. Their catalogue entries had lost the line breaks Odoo matches the view text on, so they stayed in English on a Vietnamese database.
 - The cash book (S07-DN / S08-DN) finds the 111 / 112 accounts of the company chosen on the wizard, not of the user's current company.
 - The module tests run on a current Odoo 18.0 image (date filters, and the 18.0 test-class API).
+- Fiscal years ending on 28 or 29 February follow Odoo's rule, so the P&L opening balances reset on the right day: 29 February of a leap year closes the year ending 28 February (it used to open the next one), and the year after a leap year ending 29 February starts on 1 March, not on 29 February, a day of the previous year.
+- The foreign currency revaluation refuses to post while a deprecated cash, bank, receivable, payable or loan account still holds a foreign-currency balance (advances aside), and names every such account. Before, posting failed with Odoo's generic error naming one account or, if the account was left out of the selection, its balance kept the old rate without a warning.
 
 ### Verified
 
-- Installed on a fresh Odoo 18.0 database with demo data (all five modules, with OCA `account_asset_management` 18.0): every report opens on screen and exports to Excel, and the module tests pass. Figures have not yet been reconciled against a company's own books.
+- Installed on a fresh Odoo 18.0 database with demo data (vn_core and the four report modules): every report opens on screen and exports to Excel, and the module tests pass. The asset reports were checked this way with OCA's `account_asset_management`, before it was vendored as `vn_account_asset`; with `vn_account_asset` they have so far only been run by the module tests. Figures have not yet been reconciled against a company's own books.
 - Upgrading from the previous release on a database where one statement line had been edited by hand: the shipped lines are corrected, the edited line is kept, and the statements match the new data.

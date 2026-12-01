@@ -18,7 +18,7 @@ The text is the company's: it starts from the previous year's notes, or from
 the template the first time, and is edited freely until the notes are locked.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from markupsafe import Markup
 
@@ -263,9 +263,31 @@ class VnFsNote(models.Model):
             if not note.computed_on:
                 raise UserError(_(
                     "Compute the figures before locking the notes."))
+            if note._ledger_lock_date() < note.date_to:
+                raise UserError(_(
+                    "Lock the books up to %(date)s first (Global Lock "
+                    "Date), then lock the notes.",
+                    date=note.date_to.strftime('%d/%m/%Y')))
             note.with_context(vn_fs_note_state=True).write({
                 'state': 'locked', 'locked_on': fields.Datetime.now(),
                 'locked_by': self.env.uid})
+
+    def _ledger_lock_date(self):
+        """The day up to which the company's books are locked.
+
+        The notes are filed with the year's statements, so they are locked
+        only once the year can no longer change in the ledger. The company's
+        own lock dates count (the global one and the hard one), and a
+        parent company's lock dates lock its branches too; the current
+        user's do not: a lock-date exception granted to someone
+        (``_get_user_fiscal_lock_date``) reopens the books for that person,
+        not for the statements.
+        """
+        self.ensure_one()
+        # parent_ids holds the company itself and its parents.
+        return max(max(company.fiscalyear_lock_date or date.min,
+                       company.hard_lock_date or date.min)
+                   for company in self.company_id.sudo().parent_ids)
 
     def action_unlock(self):
         if not self.env.user.has_group('account.group_account_manager'):

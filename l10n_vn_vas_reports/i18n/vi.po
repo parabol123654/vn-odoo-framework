@@ -475,6 +475,7 @@ msgstr "Báo cáo Sổ chi phí sản xuất, kinh doanh"
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_balance_sheet_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_cash_book_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_cash_flow_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_currency_ledger_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_expense_ledger_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_general_journal_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_general_ledger_wizard_form
@@ -657,6 +658,13 @@ msgstr "Loại bảng kê"
 #: model_terms:ir.ui.view,arch_db:l10n_vn_vas_reports.view_vn_fs_note_form
 msgid "Lock"
 msgstr "Khóa"
+
+#. module: l10n_vn_vas_reports
+#. odoo-python
+#: code:addons/l10n_vn_vas_reports/models/vn_fs_note.py:0
+#, python-format
+msgid "Lock the books up to %(date)s first (Global Lock Date), then lock the notes."
+msgstr "Hãy khóa sổ đến ngày %(date)s trước (Ngày khoá sổ chung), rồi mới khóa bản thuyết minh."
 
 #. module: l10n_vn_vas_reports
 #: model:ir.model.fields,field_description:l10n_vn_vas_reports.field_vn_balance_sheet_wizard__mapping_id
@@ -3055,6 +3063,16 @@ msgid ""
 msgstr ""
 "Tài khoản ngưng sử dụng vẫn còn số dư trong năm: %s; hãy dùng lại chúng để "
 "kết chuyển cuối kỳ."
+
+#. module: l10n_vn_vas_reports
+#. odoo-python
+#: code:addons/l10n_vn_vas_reports/wizard/fx_revaluation_wizard.py:0
+msgid ""
+"Deprecated accounts still hold a foreign-currency balance: %s; reactivate "
+"them to revalue."
+msgstr ""
+"Tài khoản ngưng sử dụng vẫn còn số dư ngoại tệ: %s; hãy dùng lại chúng để "
+"đánh giá lại."
 
 #. module: l10n_vn_vas_reports
 #. odoo-python
