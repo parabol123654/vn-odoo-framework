@@ -79,6 +79,84 @@ def ledger(report, doc, filter_summary):
 
 
 # ======================================================================
+# CurrencyLedgerDTO — Sổ chi tiết thanh toán bằng ngoại tệ (S32-DN)
+# ======================================================================
+def _sided(fx, vnd):
+    """Số dư Nợ (ngoại tệ, VNĐ) then Số dư Có, as the printed form splits it."""
+    return [max(fx, 0) or None, max(vnd, 0) or None,
+            max(-fx, 0) or None, max(-vnd, 0) or None]
+
+
+def currency_ledger(report, doc, filter_summary):
+    """Columns A–E, 1–10 of S32-DN, the same grid as the QWeb template.
+
+    The shared ``ledger`` layout has no currency columns, and on this book the
+    currency amount is the point: each converted figure sits beside the amount
+    it was converted from. Column 2 (thời hạn được chiết khấu) stays blank, as
+    on the PDF: Odoo keeps no discount deadline per item.
+    """
+    columns = [
+        ('Ngày, tháng ghi sổ', 12, DATE),
+        ('Chứng từ - Số hiệu', 18, TEXT),
+        ('Chứng từ - Ngày, tháng', 12, DATE),
+        ('Diễn giải', 40, TEXT),
+        ('TK đối ứng', 12, TEXT),
+        ('Tỷ giá hối đoái', 12, NUMBER),
+        ('Thời hạn được chiết khấu', 12, TEXT),
+        ('Số phát sinh Nợ - Ngoại tệ', 14, NUMBER),
+        ('Số phát sinh Nợ - Quy ra VNĐ', 16, MONEY),
+        ('Số phát sinh Có - Ngoại tệ', 14, NUMBER),
+        ('Số phát sinh Có - Quy ra VNĐ', 16, MONEY),
+        ('Số dư Nợ - Ngoại tệ', 14, NUMBER),
+        ('Số dư Nợ - Quy ra VNĐ', 16, MONEY),
+        ('Số dư Có - Ngoại tệ', 14, NUMBER),
+        ('Số dư Có - Quy ra VNĐ', 16, MONEY),
+    ]
+    rows = []
+    for fx_group in report.groups:
+        group = fx_group.group
+        rows.append(('group', [None, None, None, group.display_name]
+                     + [None] * 11))
+        rows.append(('italic', [None, None, None, 'Số dư đầu kỳ'] + [None] * 7
+                     + _sided(fx_group.opening_currency,
+                              group.opening.balance)))
+        for fx_line in fx_group.lines:
+            line = fx_line.line
+            rows.append(('', [
+                line.date, line.move_name, line.date, line.label,
+                line.counterpart_label, fx_line.rate or None, None,
+                fx_line.debit_currency or None, line.debit or None,
+                fx_line.credit_currency or None, line.credit or None,
+            ] + _sided(fx_line.balance_currency, line.running_balance)))
+        rows.append(('total', [None, None, None, 'Cộng số phát sinh']
+                     + ['x'] * 3
+                     + [fx_group.debit_currency or None,
+                        group.movement.debit or None,
+                        fx_group.credit_currency or None,
+                        group.movement.credit or None]
+                     + ['x'] * 4))
+        rows.append(('total', [None, None, None, 'Số dư cuối kỳ'] + ['x'] * 7
+                     + _sided(fx_group.closing_currency,
+                              group.closing.balance)))
+    if not report.groups:
+        rows.append(('', [None, None, None,
+                          'Không có số dư hay phát sinh nào bằng ngoại tệ '
+                          'này trong kỳ đã chọn.'] + [None] * 11))
+
+    heading = _heading(report, doc, filter_summary)
+    if doc.get('foreign_currency'):
+        heading.append('Loại ngoại tệ: %s' % doc['foreign_currency'])
+    return [{
+        'name': doc.get('title') or 'So chi tiet ngoai te',
+        'title': doc.get('form_title'),
+        'heading': heading,
+        'columns': columns,
+        'column_letters': ['A', 'B', 'C', 'D', 'E'] + list(range(1, 11)),
+        'rows': rows,
+    }]
+
+
+# ======================================================================
 # TrialBalanceDTO — Bảng cân đối số phát sinh
 # ======================================================================
 def trial_balance(report, doc, filter_summary):
@@ -593,6 +671,7 @@ def asset_allocation(report, doc, filter_summary):
 #: Layout name -> function. Wizards name one of these rather than a report.
 LAYOUTS = {
     'ledger': ledger,
+    'currency_ledger': currency_ledger,
     'expense_ledger': expense_ledger,
     'sales_ledger': sales_ledger,
     'allocation': allocation,
