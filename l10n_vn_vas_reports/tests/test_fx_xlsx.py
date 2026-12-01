@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 # Target: Odoo 18.0 Community Edition
+# Test conventions: unittest names (setUpClass), self-describing test
+# names, and calls to the wizards' private helpers under test.
+# pylint: disable=missing-class-docstring,missing-function-docstring
+# pylint: disable=invalid-name,protected-access
 """Excel export of the foreign-currency ledger (S32-DN)."""
 
 import base64
