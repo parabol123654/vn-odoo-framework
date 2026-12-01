@@ -1,0 +1,11 @@
+# Todo — hardening V1 (see tasks/plan.md)
+
+- [x] Task 1: Fiscal year ending 29 February
+- [x] Task 2: Notes lock follows the ledger lock
+- [x] Task 3: Revaluation proposes loan accounts
+- [x] Checkpoint: Phase 1 (all suites green on 14.0–20.0)
+- [x] Task 4: S32-DN Excel export
+- [x] Task 5: Tests for S10/S21 signatures and B01 drill-down start
+- [x] Task 6: Docs match the code
+- [x] Task 7: Contributor and repository files (owner request)
+- [x] Checkpoint: Complete

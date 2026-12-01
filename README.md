@@ -62,7 +62,7 @@ balances is under Accounting → Closing → Foreign Currency Revaluation.
 2. `vn_account_asset` is OCA's asset module `account_asset_management`
    (Noviat, OCA, AGPL-3) from
    [OCA/account-financial-tools](https://github.com/OCA/account-financial-tools)
-   branch 19.0, ported to 20.0 without its XLSX report. It is renamed because
+   branch 19.0, ported to 20.0 without its XLSX and asset analysis reports. It is renamed because
    the Odoo Apps Store reserves the name `account_asset_management` for OCA's
    own module; the two cannot be installed together. The data model is the
    same, so once OCA publishes a 20.0 branch a database can move to it, but
@@ -151,9 +151,18 @@ all six modules on Odoo 20.0 with PostgreSQL 16. It also runs the
 `.pre-commit-config.yaml` hooks on the files a change adds
 (new code must pass them; existing files predate the formatter).
 
+## Contributing
+
+Bug reports, fixes and ports are welcome.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the two test
+suites, lint, the commit conventions and how a change is ported across the
+14.0 – 20.0 branches. Report security problems by email, not in an issue, as
+described in [SECURITY.md](SECURITY.md).
+
 ## License and support
 
-[AGPL-3.0](LICENSE). Copyright 2026 Manh Nguyen.
+[AGPL-3.0](LICENSE). Copyright 2026 Manh Nguyen. Contributions are
+accepted under the same licence ([CONTRIBUTING.md](CONTRIBUTING.md#license)).
 
 Support: parabol123654@gmail.com ·
 [Issues](https://github.com/parabol123654/vn-odoo-framework/issues)

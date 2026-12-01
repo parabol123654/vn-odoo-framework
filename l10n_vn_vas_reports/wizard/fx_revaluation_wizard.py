@@ -15,11 +15,16 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
 
+from odoo.addons.vn_core.domain.financial_statement.expression import (
+    AccountExpression,
+)
 from odoo.addons.vn_core.domain.ledger.calculators.revaluation import (
     PAYABLE, RECEIVABLE, RevaluationCalculator,
 )
 
 SIDES = {'asset_receivable': RECEIVABLE, 'liability_payable': PAYABLE}
+# Vay và nợ thuê tài chính (TK 341): foreign-currency loans.
+LOAN_EXPRESSION = '341*'
 
 
 class VnFxRevaluationWizard(models.TransientModel):
@@ -50,11 +55,20 @@ class VnFxRevaluationWizard(models.TransientModel):
 
     @api.model
     def _default_accounts(self):
-        return self.env['account.account'].search([
-            ('company_ids', 'in', self.env.company.id),
+        """Cash, bank, receivables and payables by type, plus loans by code.
+
+        Foreign-currency loans are monetary items under VAS, but no account
+        type marks them: l10n_vn types 341 as a payable or a plain liability
+        depending on the version, so they are picked by code as well.
+        """
+        accounts = self.env['account.account']
+        company = [('company_ids', 'in', self.env.company.id)]
+        loans = AccountExpression.resolve(LOAN_EXPRESSION,
+                                          accounts.search(company))
+        return accounts.search(company + [
             ('account_type', 'in', ('asset_cash', 'asset_receivable',
                                     'liability_payable')),
-        ])
+        ]) | accounts.browse([a.id for a in loans])
 
     @api.model
     def _default_413(self):
@@ -68,11 +82,11 @@ class VnFxRevaluationWizard(models.TransientModel):
         return accounts
 
     # ------------------------------------------------------------------
-    def _balances(self):
+    def _balances(self, accounts):
         company = self.company_id
         groups = self.env['account.move.line']._read_group(
             [('company_id', '=', company.id),
-             ('account_id', 'in', self.account_ids.ids),
+             ('account_id', 'in', accounts.ids),
              ('currency_id', '!=', company.currency_id.id),
              ('parent_state', '=', 'posted'),
              ('date', '<=', self.date)],
@@ -80,6 +94,26 @@ class VnFxRevaluationWizard(models.TransientModel):
             ['amount_currency:sum', 'balance:sum'])
         return {(account.id, partner.id or None, currency.id): (fx, balance)
                 for account, partner, currency, fx, balance in groups}
+
+    def _check_archived(self):
+        """Archived accounts can't be selected and would keep the old rate."""
+        company = self.company_id
+        accounts = self.with_company(company).with_context(
+            active_test=False)._default_accounts()
+        archived = accounts.filtered(lambda a: not a.active)
+        sides = {a.id: SIDES[a.account_type] for a in archived
+                 if a.account_type in SIDES}
+        currencies = self.env['res.currency']
+        held = {key[0] for key, (fx, balance) in self._balances(archived).items()
+                if fx * sides.get(key[0], 0) >= 0
+                and (not currencies.browse(key[2]).is_zero(fx)
+                     or not company.currency_id.is_zero(balance))}
+        archived = archived.filtered(lambda a: a.id in held)
+        if archived:
+            raise UserError(_(
+                "Archived accounts still hold a foreign-currency balance: %s; "
+                "unarchive them to revalue.",
+                ', '.join(archived.mapped('code'))))
 
     def _reopen(self):
         return {'type': 'ir.actions.act_window', 'res_model': self._name,
@@ -90,7 +124,7 @@ class VnFxRevaluationWizard(models.TransientModel):
         self.ensure_one()
         company = self.company_id
         currencies = self.env['res.currency'].browse(
-            sorted({key[2] for key in self._balances()}))
+            sorted({key[2] for key in self._balances(self.account_ids)}))
         self.rate_ids = [Command.clear()] + [
             Command.create({
                 'currency_id': currency.id,
@@ -101,8 +135,9 @@ class VnFxRevaluationWizard(models.TransientModel):
 
     def action_post(self):
         self.ensure_one()
+        self._check_archived()
         rates = {line.currency_id.id: line.rate for line in self.rate_ids}
-        balances = self._balances()
+        balances = self._balances(self.account_ids)
         missing = {key[2] for key in balances} - set(rates)
         if missing:
             raise UserError(_("Load the closing rates first: no rate for %s.")
