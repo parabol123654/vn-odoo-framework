@@ -65,6 +65,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 - The cash book (S07-DN / S08-DN) finds the 111 / 112 accounts of the company chosen on the wizard, not of the user's current company.
 - The module tests run on a current Odoo 18.0 image (date filters, and the 18.0 test-class API).
 - Fiscal years ending on 28 or 29 February follow Odoo's rule, so the P&L opening balances reset on the right day: 29 February of a leap year closes the year ending 28 February (it used to open the next one), and the year after a leap year ending 29 February starts on 1 March, not on 29 February, a day of the previous year.
+- The foreign currency revaluation refuses to post while a deprecated cash, bank, receivable, payable or loan account still holds a foreign-currency balance (advances aside), and names every such account. Before, posting failed with Odoo's generic error naming one account or, if the account was left out of the selection, its balance kept the old rate without a warning.
 
 ### Verified
 
