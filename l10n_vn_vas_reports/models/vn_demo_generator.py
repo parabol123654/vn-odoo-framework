@@ -2,7 +2,7 @@
 # Target: Odoo 14.0 Community Edition
 """Demo journal entries for a Vietnamese furniture SME.
 
-The ``demo/`` data file calls it at module install, and ``generate`` can be
+The ``demo/`` data file calls it at module install, and ``_generate`` can be
 called again from an Odoo shell against an existing database.
 
 The dataset is built to exercise the parts of the Ledger Engine that are easy to
@@ -96,7 +96,7 @@ class VnDemoDataGenerator(models.AbstractModel):
     # Entry point
     # ==================================================================
     @api.model
-    def generate(self, company=None, clear=True):
+    def _generate(self, company=None, clear=True):
         """Create the demo ledger. Returns a summary dict.
 
         Idempotent: every move carries a ``VAS-DEMO/...`` reference, and by

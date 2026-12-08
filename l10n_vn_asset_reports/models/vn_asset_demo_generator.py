@@ -42,7 +42,7 @@ class VnAssetDemoGenerator(models.AbstractModel):
     _description = 'Vietnam VAS Demo Data - Fixed Assets'
 
     @api.model
-    def generate(self, company=None):
+    def _generate(self, company=None):
         company = company or self.env.company
         Asset = self.env['account.asset']
         if Asset.search([('code', '=', 'VNDEMO-TS1')], limit=1):
