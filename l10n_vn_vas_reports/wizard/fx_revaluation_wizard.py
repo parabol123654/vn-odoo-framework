@@ -12,7 +12,7 @@ the same difference twice.
 from datetime import timedelta
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 
 from odoo.addons.vn_core.domain.financial_statement.expression import (
@@ -25,33 +25,78 @@ from odoo.addons.vn_core.domain.ledger.calculators.revaluation import (
 SIDES = {'asset_receivable': RECEIVABLE, 'liability_payable': PAYABLE}
 # Vay và nợ thuê tài chính (TK 341): foreign-currency loans.
 LOAN_EXPRESSION = '341*'
+ACCOUNT_DOMAIN = "[('company_id', '=', company_id)]"
 
 
 class VnFxRevaluationWizard(models.TransientModel):
     _name = 'vn.fx.revaluation.wizard'
     _description = 'Foreign Currency Revaluation'
+    _check_company_auto = True
 
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
     date = fields.Date(required=True, default=fields.Date.context_today)
+    # Everything below follows company_id: picking another company on the
+    # form must not post its balances with this company's journal and
+    # accounts. One compute per field, so a value given at creation stops
+    # only its own compute.
     journal_id = fields.Many2one(
-        'account.journal', required=True, domain=[('type', '=', 'general')],
-        default=lambda self: self.env.company.currency_exchange_journal_id)
+        'account.journal', required=True, check_company=True,
+        domain="[('type', '=', 'general'), ('company_id', 'parent_of', company_id)]",
+        compute='_compute_journal_id', store=True, readonly=False,
+        precompute=True)
     account_ids = fields.Many2many(
         'account.account', string='Accounts', required=True,
-        default=lambda self: self._default_accounts(),
+        check_company=True, domain=ACCOUNT_DOMAIN,
+        compute='_compute_account_ids', store=True, readonly=False,
+        precompute=True,
         help="Monetary items only: cash, bank, receivables, payables, loans.")
     revaluation_account_id = fields.Many2one(
         'account.account', string='Exchange difference account (413)',
-        required=True, default=lambda self: self._default_413())
+        required=True, check_company=True, domain=ACCOUNT_DOMAIN,
+        compute='_compute_revaluation_account_id', store=True,
+        readonly=False, precompute=True)
     gain_account_id = fields.Many2one(
         'account.account', string='Gain account (515)', required=True,
-        default=lambda self: self.env.company.income_currency_exchange_account_id)
+        check_company=True, domain=ACCOUNT_DOMAIN,
+        compute='_compute_gain_account_id', store=True, readonly=False,
+        precompute=True)
     loss_account_id = fields.Many2one(
         'account.account', string='Loss account (635)', required=True,
-        default=lambda self: self.env.company.expense_currency_exchange_account_id)
+        check_company=True, domain=ACCOUNT_DOMAIN,
+        compute='_compute_loss_account_id', store=True, readonly=False,
+        precompute=True)
     rate_ids = fields.One2many('vn.fx.revaluation.rate', 'wizard_id',
                                string='Closing rates')
+
+    @api.depends('company_id')
+    def _compute_journal_id(self):
+        for wizard in self:
+            wizard.journal_id = wizard.company_id.currency_exchange_journal_id
+
+    @api.depends('company_id')
+    def _compute_account_ids(self):
+        for wizard in self:
+            wizard.account_ids = wizard.with_company(
+                wizard.company_id)._default_accounts()
+
+    @api.depends('company_id')
+    def _compute_revaluation_account_id(self):
+        for wizard in self:
+            wizard.revaluation_account_id = wizard.with_company(
+                wizard.company_id)._default_413()
+
+    @api.depends('company_id')
+    def _compute_gain_account_id(self):
+        for wizard in self:
+            wizard.gain_account_id = \
+                wizard.company_id.income_currency_exchange_account_id
+
+    @api.depends('company_id')
+    def _compute_loss_account_id(self):
+        for wizard in self:
+            wizard.loss_account_id = \
+                wizard.company_id.expense_currency_exchange_account_id
 
     @api.model
     def _default_accounts(self):
@@ -140,6 +185,9 @@ class VnFxRevaluationWizard(models.TransientModel):
 
     def action_post(self):
         self.ensure_one()
+        return self.with_company(self.company_id)._post()
+
+    def _post(self):
         self._check_deprecated()
         rates = {line.currency_id.id: line.rate for line in self.rate_ids}
         balances = self._balances(self.account_ids)
@@ -200,3 +248,10 @@ class VnFxRevaluationRate(models.TransientModel):
         string='Closing rate', digits=(16, 6), required=True,
         help="Company currency per one unit, e.g. the bank's average transfer "
              "rate on the closing date.")
+
+    @api.constrains('rate')
+    def _check_rate(self):
+        # A Float of 0 passes required=True, and would revalue every balance
+        # of the currency to nothing.
+        if any(line.rate <= 0 for line in self):
+            raise ValidationError(_("A closing rate must be greater than 0."))
