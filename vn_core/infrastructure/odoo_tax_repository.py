@@ -11,6 +11,12 @@ Odoo may split a tax into several tax lines on one move when the tax posts to
 different accounts or analytic accounts, so the query still sums per
 ``(move, tax)``.
 
+**Sign of the base.** Up to 18.0 Odoo stores ``tax_base_amount`` with the
+sign of the tax report, not of the ledger: it multiplies the base by -1 when
+``tax_tag_invert`` is set, which it is on a customer invoice (not on its
+credit note). Undoing that gives the base the sign of ``balance``, as the tax
+amount has and as 19.0 stores it.
+
 The invoice number is taken from ``ref`` when present, falling back to the move
 name. A Vietnamese e-invoice number issued by a provider such as Viettel or VNPT
 is normally written to ``ref``; if a client stores it in a custom field,
@@ -60,7 +66,9 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
                    MIN(COALESCE(am.invoice_date, am.date)) AS invoice_date,
                    MIN(am.move_type)                     AS move_type,
                    MIN(am.partner_id)                    AS partner_id,
-                   SUM({alias}.tax_base_amount)          AS base_amount,
+                   SUM(CASE WHEN {alias}.tax_tag_invert
+                            THEN -{alias}.tax_base_amount
+                            ELSE {alias}.tax_base_amount END) AS base_amount,
                    SUM({alias}.balance)                  AS tax_amount
               FROM {from_clause}
               JOIN account_move am ON am.id = {alias}.move_id
