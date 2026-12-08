@@ -54,6 +54,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- Period-End Closing: a malformed account expression shows a message instead of a server error (#68).
 - Books (S03a, S03b, S31, S32, S07/S08, S35, S36, S10, S21) are signed "Người ghi sổ" under TT200 and TT99, as those forms print; under TT133 every book keeps "Người lập biểu".
 - VAT listings and form 01/GTGT now include 0% and exempt sales and purchases. Odoo posts no tax line for a zero tax, so these invoices were missing from the listings and from items 26, 29 and 34.
 - 01/GTGT: exempt sales (taxes flagged "VAT exempt", new field on the tax form) are declared on item 26, 0% sales on item 29. Sales at the reduced 8% rate are declared on items 32 and 33 with the 10% sales.
