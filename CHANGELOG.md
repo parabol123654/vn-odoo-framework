@@ -37,6 +37,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- `vn_core`: the SQL query helper of the ledger, tax and inventory repositories is one method of `BaseRepository`; unused service and repository helpers removed (#66, #67).
 - The 20.0 port of OCA's asset module is renamed from `account_asset_management` to `vn_account_asset`, and `l10n_vn_asset_reports` now depends on `vn_account_asset`. The Odoo Apps Store keeps the name `account_asset_management` for OCA's own module and refused this branch with it. `vn_account_asset` excludes `account_asset_management` and `account_asset`, so it cannot be installed next to either. A database that installed the module under its old name from this branch (it was published a few days ago) is not upgraded automatically: uninstall `l10n_vn_asset_reports` and `account_asset_management` and install `vn_account_asset` and `l10n_vn_asset_reports` again (which deletes the asset records), or migrate the module's records and XML ids to the new name by hand.
 - Vietnamese for the wizard fields, help text, report and module names of the inventory, manufacturing and fixed-asset modules. Their summaries name TT200, TT133 and TT99.
 - Vietnamese for the screens of the B09 notes, the company settings for the notes and the statement mappings: field labels, help, choices and view text (about 270 terms). Store screenshots now show the Vietnamese interface.

@@ -50,7 +50,7 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
     # ------------------------------------------------------------------
     def get_tax_lines(self, ledger_filter, direction):
         domain = self._build_domain(ledger_filter, direction)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.move_id                       AS move_id,
@@ -112,7 +112,7 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
         otherwise be missing from the listing and from items 26, 29 and 34.
         """
         domain = self._build_domain(ledger_filter, direction, tax_line=False)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
         self.cr.execute("""
             SELECT {alias}.move_id                       AS move_id,
                    tax.id                                AS tax_id,
@@ -168,19 +168,6 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
         if ledger_filter.journal_ids:
             domain.append(('journal_id', 'in', list(ledger_filter.journal_ids)))
         return domain
-
-    def _query_parts(self, domain):
-        model = self.env[AML]
-        model.flush_model()
-        # See OdooLedgerRepository._query_parts: on 19 _search() replaces
-        # _where_calc + _apply_ir_rules and applies the rules itself.
-        query = model._search(domain)
-        from_sql, where_sql = query.from_clause, query.where_clause
-        # 20.0 dropped SQL.code and SQL.params; _sql_tuple is what
-        # odoo/tools/sql.py documents as (code, params, to_flush).
-        from_code, from_params, _ = from_sql._sql_tuple
-        where_code, where_params, _ = where_sql._sql_tuple
-        return (from_code, where_code, list(from_params) + list(where_params))
 
     def _tax_index(self, tax_ids):
         taxes = self.env['account.tax'].browse(
