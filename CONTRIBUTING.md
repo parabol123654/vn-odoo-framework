@@ -6,6 +6,7 @@ financial statements, notes and VAT returns under Circulars 99/2025 (TT99),
 200/2014 (TT200) and 133/2016 (TT133), plus inventory, production cost and
 fixed asset books. Bug reports, fixes and ports are welcome. This file
 describes how the project works today; it is not a promise of response times.
+Everyone taking part agrees to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Branches
 
