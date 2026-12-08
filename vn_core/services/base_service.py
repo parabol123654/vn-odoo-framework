@@ -3,20 +3,14 @@
 
 A Service validates input, resolves collaborators, calls the Domain and returns a
 ``ResultDTO``. It performs no accounting calculation and no SQL. It is also the
-layer that converts framework exceptions into something a caller can use — a
-``ResultDTO`` for programmatic callers, a ``UserError`` for Wizards.
+layer that turns framework exceptions into a failed ``ResultDTO``, which a
+Wizard raises as a ``UserError``.
 """
 
 import logging
 import time
 
-from odoo import _
-from odoo.exceptions import AccessError, UserError
-
-from ..core.exceptions import (
-    BusinessException, RepositoryException, ValidationException,
-    VNFrameworkException,
-)
+from ..core.exceptions import VNFrameworkException
 from ..dto.result import ResultDTO
 
 _logger = logging.getLogger(__name__)
@@ -51,25 +45,3 @@ class BaseService:
             'report=%s user=%s company=%s elapsed=%.3fs %s',
             self.name, self.env.uid, self.env.company.id, elapsed,
             ' '.join('%s=%s' % item for item in sorted(context.items())))
-
-    def _raise_for(self, result):
-        """Turn a failed ``ResultDTO`` into the right Odoo exception."""
-        if result.success:
-            return result
-        message = '\n'.join(result.errors)
-        # Odoo 19's _() does accept interpolation arguments, but the
-        # .po files across this project were extracted with the source
-        # string alone. Interpolating after keeps one convention.
-        raise UserError(
-            _('%s could not be produced:\n%s') % (self.name, message))
-
-    @staticmethod
-    def translate_exception(error):
-        """Map a framework exception onto its Odoo counterpart."""
-        if isinstance(error, ValidationException):
-            return UserError(str(error))
-        if isinstance(error, BusinessException):
-            return UserError(str(error))
-        if isinstance(error, RepositoryException):
-            return UserError(str(error))
-        return AccessError(str(error))

@@ -43,6 +43,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Changed
 
+- `vn_core`: the SQL query helper of the ledger, tax and inventory repositories is one method of `BaseRepository`; unused service and repository helpers removed (#66, #67).
 - `l10n_vn_asset_reports` now depends on `vn_account_asset` instead of OCA's `account_asset_management`, so OCA/account-financial-tools and OCA/reporting-engine no longer have to be on `addons_path`. The module is renamed because the Odoo Apps Store keeps the name `account_asset_management` for OCA's own module. `vn_account_asset` excludes `account_asset_management` and `account_asset`, so it cannot be installed next to either. A database that has OCA's `account_asset_management` installed is not moved over automatically: before upgrading `l10n_vn_asset_reports`, migrate it by renaming the module (its `ir_module_module` row and its `ir_model_data` records and XML ids) from `account_asset_management` to `vn_account_asset`, or uninstall `l10n_vn_asset_reports` and OCA's module and install `vn_account_asset` and `l10n_vn_asset_reports` again (which deletes the asset records). Rehearse it on a copy of the database.
 - Vietnamese for the wizard fields, help text, report and module names of the inventory, manufacturing and fixed-asset modules. Their summaries name TT200, TT133 and TT99.
 - Vietnamese for the screens of the B09 notes, the company settings for the notes and the statement mappings: field labels, help, choices and view text (about 270 terms). Store screenshots now show the Vietnamese interface.
@@ -60,6 +61,10 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- Phiếu thu / phiếu chi are numbered however the entry is posted: payments registered on a cash journal (14.0–17.0), POS closing entries, the auto-post cron and reversals post without `action_post` and were left without a number (#62).
+- Foreign Currency Revaluation: the journal, accounts, 413 and gain/loss accounts follow the company chosen on the form; before, they stayed those of the active company, so another company's balances could be posted in its books (#63). A closing rate of 0 is refused (#65).
+- Period-End Closing: a malformed account expression shows a message instead of a server error (#68).
+- Phiếu thu / phiếu chi: the first two vouchers of a new company posted at the same time can no longer create two series (#69).
 - Books (S03a, S03b, S31, S32, S07/S08, S35, S36, S10, S21) are signed "Người ghi sổ" under TT200 and TT99, as those forms print; under TT133 every book keeps "Người lập biểu".
 - VAT listings and form 01/GTGT now include 0% and exempt sales and purchases. Odoo posts no tax line for a zero tax, so these invoices were missing from the listings and from items 26, 29 and 34.
 - 01/GTGT: exempt sales (taxes flagged "VAT exempt", new field on the tax form) are declared on item 26, 0% sales on item 29. Sales at the reduced 8% rate are declared on items 32 and 33 with the 10% sales.
