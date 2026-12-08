@@ -9,6 +9,6 @@
         customised chart. The generator resolves accounts by code prefix and
         creates what is missing, so this file works on any chart.
     -->
-    <function model="vn.demo.data.generator" name="generate"/>
+    <function model="vn.demo.data.generator" name="_generate"/>
 
 </odoo>
