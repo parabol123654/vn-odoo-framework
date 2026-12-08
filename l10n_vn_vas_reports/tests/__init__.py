@@ -6,3 +6,4 @@ from . import test_fx
 from . import test_fx_xlsx
 from . import test_period_closing
 from . import test_fix_round
+from . import test_demo_generators
