@@ -9,7 +9,7 @@ Vietnamese accounts so S10-DN has a "TK đối ứng" column worth printing and
 07-VT has issues to allocate.
 
 Unlike the ledger demo this is **not clear-and-rebuild**: done stock moves
-cannot be unlinked, so ``generate`` runs once and afterwards reports itself as
+cannot be unlinked, so ``_generate`` runs once and afterwards reports itself as
 already loaded. Marker: any product coded ``VNDEMO-NVL1``.
 """
 
@@ -40,7 +40,7 @@ class VnStockDemoGenerator(models.AbstractModel):
     _description = 'Vietnam VAS Demo Data - Inventory'
 
     @api.model
-    def generate(self, company=None):
+    def _generate(self, company=None):
         company = company or self.env.company
         Product = self.env['product.product']
         if Product.search([('default_code', '=', PRODUCTS[0][0])], limit=1):
