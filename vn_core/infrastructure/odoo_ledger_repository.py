@@ -126,7 +126,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         domain = self._build_domain(
             ledger_filter, date_from, date_to,
             account_ids=account_ids, company_ids=company_ids)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         # long_term is not a column: an item due after the filter's
         # long_term_after date. Its parameter precedes the FROM/WHERE ones
@@ -176,7 +176,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
     def get_move_lines(self, ledger_filter):
         domain = self._build_domain(
             ledger_filter, ledger_filter.date_from, ledger_filter.date_to)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.id,
@@ -354,10 +354,3 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
             domain, ['move_id'], ['move_id'], lazy=False)
         return [group['move_id'][0] for group in groups if group['move_id']]
 
-    def _query_parts(self, domain):
-        """``(from_clause, where_clause, params)`` with record rules applied."""
-        model = self.env[AML]
-        model.flush()
-        query = model._where_calc(domain)
-        model._apply_ir_rules(query, 'read')
-        return query.get_sql()
