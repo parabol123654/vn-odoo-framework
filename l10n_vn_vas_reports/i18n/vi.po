@@ -3155,3 +3155,9 @@ msgstr ""
 "                    còn lại được kết chuyển. Giảm trừ doanh thu được kết chuyển\n"
 "                    sang TK doanh thu trước, rồi doanh thu, chi phí sang TK xác\n"
 "                    định kết quả, và số dư của nó sang lợi nhuận chưa phân phối."
+
+#. module: l10n_vn_vas_reports
+#. odoo-python
+#: code:addons/l10n_vn_vas_reports/wizard/period_closing_wizard.py:0
+msgid "Invalid account expression: %s"
+msgstr "Biểu thức tài khoản không hợp lệ: %s"
