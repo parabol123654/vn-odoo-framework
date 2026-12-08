@@ -76,6 +76,12 @@ class VnXlsxWriter:
             # Dates are written as real dates, not strings, so the recipient can
             # sort and filter them.
             'default_date_format': 'dd/mm/yyyy',
+            # Labels, partner names and references come from outside
+            # (customers, vendors, imported documents). Written as text, a
+            # value starting with "=" stays text instead of becoming a
+            # formula that runs when the accountant opens the file. No
+            # layout writes formulas on purpose.
+            'strings_to_formulas': False,
         })
         formats = self._formats(book)
         used_names = set()
