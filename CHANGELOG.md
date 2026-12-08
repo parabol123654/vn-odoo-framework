@@ -55,6 +55,7 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- Phiếu thu / phiếu chi are numbered however the entry is posted: payments registered on a cash journal (14.0–17.0), POS closing entries, the auto-post cron and reversals post without `action_post` and were left without a number (#62).
 - Foreign Currency Revaluation: the journal, accounts, 413 and gain/loss accounts follow the company chosen on the form; before, they stayed those of the active company, so another company's balances could be posted in its books (#63). A closing rate of 0 is refused (#65).
 - Period-End Closing: a malformed account expression shows a message instead of a server error (#68).
 - Balance sheet "Số đầu năm" and the B09 notes' default period and comparative year follow the company's fiscal year. Odoo 14.0's own helper always returned the calendar year, so a fiscal year ending in March or June was split wrongly.
