@@ -133,10 +133,12 @@ class AccountMove(models.Model):
             move.vn_voucher_number = sequence.with_context(
                 ir_sequence_date=move.date).next_by_id(sequence_date=move.date)
 
-    def action_post(self):
-        result = super().action_post()
-        self._assign_vn_voucher_number()
-        return result
+    def _post(self, soft=True):
+        # _post, not action_post: payments (up to 17.0), POS closing, the
+        # auto-post cron and reversals post without calling action_post.
+        posted = super()._post(soft)
+        posted._assign_vn_voucher_number()
+        return posted
 
     def action_print_vn_voucher(self):
         self.ensure_one()
