@@ -3106,6 +3106,12 @@ msgstr ""
 
 #. module: l10n_vn_vas_reports
 #. odoo-python
+#: code:addons/l10n_vn_vas_reports/wizard/fx_revaluation_wizard.py:0
+msgid "A closing rate must be greater than 0."
+msgstr "Tỷ giá cuối kỳ phải lớn hơn 0."
+
+#. module: l10n_vn_vas_reports
+#. odoo-python
 #: code:addons/l10n_vn_vas_reports/wizard/period_closing_wizard.py:0
 msgid "Invalid account expression: %s"
 msgstr "Biểu thức tài khoản không hợp lệ: %s"
