@@ -133,7 +133,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         domain = self._build_domain(
             ledger_filter, date_from, date_to,
             account_ids=account_ids, company_ids=company_ids)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         # long_term is not a column: an item due after the filter's
         # long_term_after date. Its parameter precedes the FROM/WHERE ones
@@ -183,7 +183,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
     def get_move_lines(self, ledger_filter):
         domain = self._build_domain(
             ledger_filter, ledger_filter.date_from, ledger_filter.date_to)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.id,
@@ -359,23 +359,3 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         groups = self.env[AML]._read_group(domain, ['move_id'])
         return [move.id for (move,) in groups]
 
-    def _query_parts(self, domain):
-        """``(from_clause, where_clause, params)`` with record rules applied."""
-        model = self.env[AML]
-        model.flush_model()
-        # Odoo 19 removed _where_calc and _apply_ir_rules. _search() is the
-        # replacement and it already applies the record rules itself — the
-        # "security access domain" block inside it — so there is no second
-        # call to make. It also raises AccessError when the user cannot read
-        # the model at all, which the old pair silently allowed.
-        #
-        # This is the one place the 19.0 port is not cosmetic: on 18 the two
-        # old methods exist, on 19 they do not, so the failure is an
-        # AttributeError the first time an accountant opens any report.
-        query = model._search(domain)
-        from_sql, where_sql = query.from_clause, query.where_clause
-        # 20.0 dropped SQL.code and SQL.params; _sql_tuple is what
-        # odoo/tools/sql.py documents as (code, params, to_flush).
-        from_code, from_params, _ = from_sql._sql_tuple
-        where_code, where_params, _ = where_sql._sql_tuple
-        return (from_code, where_code, list(from_params) + list(where_params))

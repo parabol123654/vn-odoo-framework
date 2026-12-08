@@ -330,17 +330,7 @@ class OdooInventoryRepository(IInventoryRepository, BaseRepository):
              else ('product_id', operator, value)
              for field, operator, value in self._product_domain(inventory_filter)]
         self.env['stock.move.line'].flush_model()
-        model = self.env[MOVE]
-        model.flush_model()
-        # See OdooLedgerRepository._query_parts: _search() applies the record
-        # rules itself.
-        query = model._search(domain)
-        from_sql, where_sql = query.from_clause, query.where_clause
-        # 20.0 dropped SQL.code and SQL.params; _sql_tuple is what
-        # odoo/tools/sql.py documents as (code, params, to_flush).
-        from_code, from_params, _ = from_sql._sql_tuple
-        where_code, where_params, _ = where_sql._sql_tuple
-        return (from_code, where_code, list(from_params) + list(where_params))
+        return self._query_parts(MOVE, domain)
 
 
 class _PriceHistory:
