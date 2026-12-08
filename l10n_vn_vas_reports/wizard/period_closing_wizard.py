@@ -25,6 +25,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.vn_core.core.exceptions import MappingException
 from odoo.addons.vn_core.core.utils.dates import fiscal_year_start
 from odoo.addons.vn_core.domain.financial_statement.expression import AccountExpression
 from odoo.addons.vn_core.domain.ledger.calculators.period_closing import (
@@ -211,8 +212,11 @@ class VnPeriodClosingWizard(models.TransientModel):
         accounts = self.env["account.account"].search(
             [("company_id", "=", self.company_id.id)]
         )
-        ids = [a.id for a in AccountExpression.resolve(expression, accounts)]
-        return accounts.browse(ids)
+        try:
+            selected = AccountExpression.resolve(expression, accounts)
+        except MappingException as error:
+            raise UserError(_("Invalid account expression: %s", error)) from error
+        return accounts.browse([a.id for a in selected])
 
     def _balances(self, accounts):
         company = self.company_id
