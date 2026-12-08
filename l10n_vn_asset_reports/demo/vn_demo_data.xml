@@ -7,6 +7,6 @@
         the records must reference whatever chart of accounts the database
         runs, so accounts are resolved by code prefix at generation time.
     -->
-    <function model="vn.demo.asset.generator" name="generate"/>
+    <function model="vn.demo.asset.generator" name="_generate"/>
 
 </odoo>
