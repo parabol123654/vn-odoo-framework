@@ -136,7 +136,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         domain = self._build_domain(
             ledger_filter, date_from, date_to,
             account_ids=account_ids, company_ids=company_ids)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         # long_term is not a column: an item due after the filter's
         # long_term_after date. Its parameter precedes the FROM/WHERE ones
@@ -186,7 +186,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
     def get_move_lines(self, ledger_filter):
         domain = self._build_domain(
             ledger_filter, ledger_filter.date_from, ledger_filter.date_to)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.id,
@@ -368,16 +368,3 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         # here since only the distinct move ids are needed.
         return self.env[AML].search(domain).mapped('move_id').ids
 
-    def _query_parts(self, domain):
-        """``(from_clause, where_clause, params)`` with record rules applied."""
-        model = self.env[AML]
-        model.flush()
-        query = model._where_calc(domain)
-        model._apply_ir_rules(query, 'read')
-        # Odoo 15 has no SQL object: get_sql() already returns exactly the
-        # (from, where, params) triple this method promises. Do NOT reach for
-        # query.where_clause here — on 15 that is a deprecated property
-        # returning a *tuple of clauses*, so it would build silently wrong SQL
-        # instead of raising.
-        from_clause, where_clause, params = query.get_sql()
-        return from_clause, where_clause, list(params)

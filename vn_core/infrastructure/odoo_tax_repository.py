@@ -50,7 +50,7 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
     # ------------------------------------------------------------------
     def get_tax_lines(self, ledger_filter, direction):
         domain = self._build_domain(ledger_filter, direction)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.move_id                       AS move_id,
@@ -112,7 +112,7 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
         otherwise be missing from the listing and from items 26, 29 and 34.
         """
         domain = self._build_domain(ledger_filter, direction, tax_line=False)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
         self.cr.execute("""
             SELECT {alias}.move_id                       AS move_id,
                    tax.id                                AS tax_id,
@@ -168,16 +168,6 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
         if ledger_filter.journal_ids:
             domain.append(('journal_id', 'in', list(ledger_filter.journal_ids)))
         return domain
-
-    def _query_parts(self, domain):
-        model = self.env[AML]
-        model.flush()
-        query = model._where_calc(domain)
-        model._apply_ir_rules(query, 'read')
-        # See OdooLedgerRepository._query_parts: on 15 use get_sql(), never
-        # query.where_clause.
-        from_clause, where_clause, params = query.get_sql()
-        return from_clause, where_clause, list(params)
 
     def _tax_index(self, tax_ids):
         taxes = self.env['account.tax'].browse(
