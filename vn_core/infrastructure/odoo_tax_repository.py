@@ -11,6 +11,12 @@ Odoo may split a tax into several tax lines on one move when the tax posts to
 different accounts or analytic accounts, so the query still sums per
 ``(move, tax)``.
 
+**Sign of the base.** Odoo 14.0 stores ``tax_base_amount`` with the sign of
+the price, not of the ledger: it is positive on a customer invoice, a vendor
+refund and a sales receipt, whose tax line is a credit (a debit for the
+refund). Negating it on those moves gives the base the sign of ``balance``, as
+the tax amount has.
+
 The invoice number is taken from ``ref`` when present, falling back to the move
 name. A Vietnamese e-invoice number issued by a provider such as Viettel or VNPT
 is normally written to ``ref``; if a client stores it in a custom field,
@@ -33,6 +39,8 @@ MOVE_TYPES = {
     TaxDirection.PURCHASE: ('in_invoice', 'in_refund', 'in_receipt'),
 }
 TAX_TYPES = {TaxDirection.SALE: 'sale', TaxDirection.PURCHASE: 'purchase'}
+#: Moves whose ``tax_base_amount`` Odoo stores with the opposite sign.
+INVERTED_BASE = "('out_invoice', 'in_refund', 'out_receipt')"
 
 
 class OdooTaxRepository(ITaxRepository, BaseRepository):
@@ -60,7 +68,9 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
                    MIN(COALESCE(am.invoice_date, am.date)) AS invoice_date,
                    MIN(am.move_type)                     AS move_type,
                    MIN(am.partner_id)                    AS partner_id,
-                   SUM({alias}.tax_base_amount)          AS base_amount,
+                   SUM(CASE WHEN am.move_type IN {inverted}
+                            THEN -{alias}.tax_base_amount
+                            ELSE {alias}.tax_base_amount END) AS base_amount,
                    SUM({alias}.balance)                  AS tax_amount
               FROM {from_clause}
               JOIN account_move am ON am.id = {alias}.move_id
@@ -68,7 +78,8 @@ class OdooTaxRepository(ITaxRepository, BaseRepository):
           GROUP BY {alias}.move_id, {alias}.tax_line_id
         """.format(alias=ALIAS, from_clause=from_clause,
                    where_clause=where_clause,
-                   number=self._invoice_number_column)
+                   number=self._invoice_number_column,
+                   inverted=INVERTED_BASE)
 
         self.cr.execute(sql, params)
         rows = self.cr.dictfetchall()
