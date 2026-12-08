@@ -300,6 +300,39 @@ class TestFsNoteTT133(_NoteBooks):
             note.write({'state': 'draft'})
         self.assertEqual(note.state, 'locked')
 
+    def test_locked_notes_resist_rpc_tricks(self):
+        """What a client can send over RPC: any context, and create or
+        unlink on the items, rows and checks of the notes."""
+        self._books()
+        self._lock_books('2026-12-31')
+        note = self._note(2026)
+        note.action_compute()
+        note.action_lock()
+        row = self._row(note, 'V.4', 'i156')
+        for context in ({'vn_fs_note_state': True},
+                        {'vn_fs_note_state': True, 'vn_fs_note_unlock': True}):
+            with self.assertRaises(UserError):
+                note.with_context(**context).write({'state': 'draft'})
+        with self.assertRaises(UserError):
+            note.with_context(vn_fs_note_unlock=True).item_ids[:1].content = 'x'
+        with self.assertRaises(UserError):
+            row.unlink()
+        with self.assertRaises(UserError):
+            note.item_ids[:1].unlink()
+        with self.assertRaises(UserError):
+            note.check_ids[:1].unlink()
+        with self.assertRaises(UserError):
+            self.env['vn.fs.note.row'].create({
+                'note_id': note.id, 'item_id': row.item_id.id,
+                'template_row_id': row.template_row_id.id})
+        with self.assertRaises(UserError):
+            self.env['vn.fs.note'].create({
+                'company_id': self.company.id, 'template_id': self.template.id,
+                'date_from': '2027-01-01', 'date_to': '2027-12-31',
+                'state': 'locked'})
+        self.assertEqual(note.state, 'locked')
+        self.assertTrue(note.check_ids)
+
     def test_lock_refused_while_the_books_are_open(self):
         """No lock date: the year can still change in the ledger, so the
         notes filed with its statements cannot be locked yet."""
