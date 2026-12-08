@@ -131,7 +131,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         domain = self._build_domain(
             ledger_filter, date_from, date_to,
             account_ids=account_ids, company_ids=company_ids)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         # long_term is not a column: an item due after the filter's
         # long_term_after date. Its parameter precedes the FROM/WHERE ones
@@ -181,7 +181,7 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
     def get_move_lines(self, ledger_filter):
         domain = self._build_domain(
             ledger_filter, ledger_filter.date_from, ledger_filter.date_to)
-        from_clause, where_clause, params = self._query_parts(domain)
+        from_clause, where_clause, params = self._query_parts(AML, domain)
 
         sql = """
             SELECT {alias}.id,
@@ -357,14 +357,3 @@ class OdooLedgerRepository(ILedgerRepository, BaseRepository):
         groups = self.env[AML]._read_group(domain, ['move_id'])
         return [move.id for (move,) in groups]
 
-    def _query_parts(self, domain):
-        """``(from_clause, where_clause, params)`` with record rules applied."""
-        model = self.env[AML]
-        model.flush_model()
-        query = model._where_calc(domain)
-        model._apply_ir_rules(query, 'read')
-        # Odoo 17's Query exposes SQL objects (.code/.params) rather than the
-        # (sql, params) string pairs the pre-17 get_sql() returned.
-        from_sql, where_sql = query.from_clause, query.where_clause
-        return (from_sql.code, where_sql.code,
-                list(from_sql.params) + list(where_sql.params))

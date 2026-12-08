@@ -69,7 +69,7 @@ class OdooInventoryRepository(IInventoryRepository, BaseRepository):
                                inclusive=False)
 
     def _aggregate(self, inventory_filter, upper, inclusive):
-        from_clause, where_clause, params = self._query_parts(inventory_filter)
+        from_clause, where_clause, params = self._valuation_query(inventory_filter)
         operator = '<=' if inclusive else '<'
         sql = """
             SELECT {alias}.product_id                AS product_id,
@@ -92,7 +92,7 @@ class OdooInventoryRepository(IInventoryRepository, BaseRepository):
 
     # ------------------------------------------------------------------
     def get_movements(self, inventory_filter):
-        from_clause, where_clause, params = self._query_parts(inventory_filter)
+        from_clause, where_clause, params = self._valuation_query(inventory_filter)
         bounds = []
         if inventory_filter.date_from:
             bounds.append(('%s >= %%s' % DATE_EXPR,
@@ -170,13 +170,7 @@ class OdooInventoryRepository(IInventoryRepository, BaseRepository):
                            list(inventory_filter.category_ids)))
         return domain
 
-    def _query_parts(self, inventory_filter):
-        """WHERE clause with record rules applied, as for the ledger."""
-        model = self.env[SVL]
-        model.flush_model()
+    def _valuation_query(self, inventory_filter):
+        """WHERE clause of the valuation layers, record rules applied."""
         self.env['stock.move'].flush_model()
-        query = model._where_calc(self._build_domain(inventory_filter))
-        model._apply_ir_rules(query, 'read')
-        from_sql, where_sql = query.from_clause, query.where_clause
-        return (from_sql.code, where_sql.code,
-                list(from_sql.params) + list(where_sql.params))
+        return self._query_parts(SVL, self._build_domain(inventory_filter))
