@@ -79,6 +79,14 @@ class AccountMove(models.Model):
             raise UserError(_(
                 "No sequence found for %s. Check Settings > Technical > "
                 "Sequences.") % code)
+        # Two first vouchers of a company posted at once would both copy the
+        # template. Updating its row makes the second transaction fail with a
+        # serialization error, which Odoo retries; the retry finds the copy.
+        # A SELECT ... FOR UPDATE alone would not: under REPEATABLE READ the
+        # second one would wait, then copy again from its old snapshot.
+        self.env.cr.execute(
+            "UPDATE ir_sequence SET write_date = write_date WHERE id = %s",
+            (template.id,))
         return template.copy({
             'name': '%s - %s' % (template.name, self.company_id.name),
             'company_id': self.company_id.id,
