@@ -4,6 +4,10 @@ Notable changes to these modules. Format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Security
+
+- The demo data generators can no longer be called over RPC: any accountant could post the demo entries into a live company's books (GHSA-2qf5-5p2h-p535). Call `_generate` from an Odoo shell instead of `generate`.
+
 ### Added
 
 - Sổ chi tiết thanh toán với người mua (người bán) bằng ngoại tệ, mẫu S32-DN: the partner ledger in one foreign currency, with the rate and the currency and converted amounts in columns 1–10 as TT99 and TT200 print them.

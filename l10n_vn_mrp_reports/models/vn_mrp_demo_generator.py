@@ -38,7 +38,7 @@ class VnMrpDemoGenerator(models.AbstractModel):
     _description = 'Vietnam VAS Demo Data - Manufacturing'
 
     @api.model
-    def generate(self, company=None):
+    def _generate(self, company=None):
         company = company or self.env.company
         Product = self.env['product.product']
         if Product.search([('default_code', '=', 'VNDEMO-MRP-NVL')], limit=1):
