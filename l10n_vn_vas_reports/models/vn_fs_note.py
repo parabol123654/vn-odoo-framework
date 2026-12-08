@@ -45,6 +45,15 @@ from ..wizard.base_report_wizard import (
 #: Fields of a row a user may type into. Writing any of them outside a
 #: computation marks the row as edited by hand, so recomputing keeps it.
 VALUE_FIELDS = ('current', 'comparative', 'increase', 'decrease')
+#: Written only by action_lock and action_unlock.
+LOCK_FIELDS = frozenset(('state', 'locked_on', 'locked_by'))
+
+
+def _check_notes_editable(env, vals_list):
+    """Refuse to add items, rows or checks to locked notes."""
+    env['vn.fs.note'].browse(
+        {vals['note_id'] for vals in vals_list if vals.get('note_id')}
+    )._check_editable()
 
 
 class VnFsNote(models.Model):
@@ -169,6 +178,8 @@ class VnFsNote(models.Model):
     # ------------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
+        if any(LOCK_FIELDS & set(vals) for vals in vals_list):
+            raise UserError(_("Use the Lock and Unlock buttons."))
         notes = super().create(vals_list)
         for note in notes:
             note._check_dates()
@@ -234,8 +245,6 @@ class VnFsNote(models.Model):
     # Locking
     # ------------------------------------------------------------------
     def _check_editable(self):
-        if self.env.context.get('vn_fs_note_unlock'):
-            return
         if any(note.state == 'locked' for note in self):
             raise UserError(_(
                 "These notes are locked. Unlock them first; only an "
@@ -243,13 +252,17 @@ class VnFsNote(models.Model):
 
     def write(self, vals):
         # The state only moves through action_lock and action_unlock, which
-        # check who may do it; a plain write must not unlock the notes.
-        if {'state', 'locked_on', 'locked_by'} & set(vals) \
-                and not self.env.context.get('vn_fs_note_state'):
+        # check who may do it and write it with _write_lock. No context key
+        # opens this: the client sends whatever context it likes.
+        if LOCK_FIELDS & set(vals):
             raise UserError(_("Use the Lock and Unlock buttons."))
-        if set(vals) - {'state', 'locked_on', 'locked_by'}:
-            self._check_editable()
+        self._check_editable()
         return super().write(vals)
+
+    def _write_lock(self, vals):
+        """Write the lock fields, past the guard of ``write``. Server side
+        only: a leading underscore keeps it out of reach of RPC."""
+        return super(VnFsNote, self).write(vals)
 
     def unlink(self):
         self._check_editable()
@@ -267,7 +280,7 @@ class VnFsNote(models.Model):
                     "Lock the books up to %(date)s first (All Users Lock "
                     "Date), then lock the notes.",
                     date=note.date_to.strftime('%d/%m/%Y')))
-            note.with_context(vn_fs_note_state=True).write({
+            note._write_lock({
                 'state': 'locked', 'locked_on': fields.Datetime.now(),
                 'locked_by': self.env.uid})
 
@@ -290,7 +303,7 @@ class VnFsNote(models.Model):
     def action_unlock(self):
         if not self.env.user.has_group('account.group_account_manager'):
             raise UserError(_("Only an accounting manager can unlock notes."))
-        self.with_context(vn_fs_note_unlock=True, vn_fs_note_state=True).write(
+        self._write_lock(
             {'state': 'draft', 'locked_on': False, 'locked_by': False})
 
     def action_print_pdf(self):
@@ -548,9 +561,18 @@ class VnFsNoteItem(models.Model):
              "presented (TT133 Điều 72 khoản 6).")
     row_ids = fields.One2many('vn.fs.note.row', 'item_id', string='Rows')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        _check_notes_editable(self.env, vals_list)
+        return super().create(vals_list)
+
     def write(self, vals):
         self.note_id._check_editable()
         return super().write(vals)
+
+    def unlink(self):
+        self.note_id._check_editable()
+        return super().unlink()
 
     def _row_specs(self):
         """-> ``{code: spec}``: how each row of this table reads the ledger.
@@ -799,6 +821,15 @@ class VnFsNoteRow(models.Model):
             vals = dict(vals, manual=True)
         return super().write(vals)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        _check_notes_editable(self.env, vals_list)
+        return super().create(vals_list)
+
+    def unlink(self):
+        self.note_id._check_editable()
+        return super().unlink()
+
     def action_reset(self):
         """Forget hand edits; the next computation reads the ledger again."""
         self.write({'manual': False})
@@ -828,3 +859,18 @@ class VnFsNoteCheck(models.Model):
          ('skipped', 'Not checked')],
         required=True)
     message = fields.Char()
+
+    # The checks are what an auditor reads to see the notes agree with the
+    # statements: deleting the "Differs" lines of locked notes must not work.
+    @api.model_create_multi
+    def create(self, vals_list):
+        _check_notes_editable(self.env, vals_list)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self.note_id._check_editable()
+        return super().write(vals)
+
+    def unlink(self):
+        self.note_id._check_editable()
+        return super().unlink()
