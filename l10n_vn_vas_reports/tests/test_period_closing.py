@@ -209,6 +209,10 @@ class TestPeriodClosing(AccountTestInvoicingCommon):
         with self.assertRaises(UserError):
             self._close(date="2026-01-31")
 
+    def test_malformed_expression_is_a_user_error(self):
+        with self.assertRaisesRegex(UserError, "5\\*11"):
+            self._close(revenue_expression="5*11")
+
     def test_loss_is_debited_to_4212(self):
         self._entry(self.acc_642, self.receivable, 1000.0, "2026-06-15")
         self._close()
