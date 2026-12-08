@@ -4,7 +4,7 @@
 
 from datetime import date
 
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import tagged
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -94,6 +94,29 @@ class TestFx(AccountTestInvoicingCommon):
         reversal = self.env['account.move'].search(
             [('reversed_entry_id', '=', move.id)])
         self.assertEqual(reversal.date, date(2026, 7, 1))
+
+    def test_revaluation_follows_the_chosen_company(self):
+        other = self.company_data_2
+        company = other['company']
+        wizard = self.env['vn.fx.revaluation.wizard'].create({
+            'company_id': company.id,
+            'revaluation_account_id': self.env['account.account'].create({
+                'code': '413100', 'name': 'Chênh lệch tỷ giá',
+                'account_type': 'liability_current',
+                'company_id': company.id}).id})
+        self.assertEqual(wizard.journal_id,
+                         company.currency_exchange_journal_id)
+        self.assertEqual(wizard.gain_account_id,
+                         company.income_currency_exchange_account_id)
+        self.assertEqual(wizard.loss_account_id,
+                         company.expense_currency_exchange_account_id)
+        self.assertIn(other['default_account_receivable'], wizard.account_ids)
+        self.assertNotIn(self.receivable, wizard.account_ids)
+
+    def test_revaluation_refuses_a_zero_rate(self):
+        wizard = self._revaluation_wizard()
+        with self.assertRaises(ValidationError):
+            wizard.rate_ids.rate = 0.0
 
     def test_revaluation_proposes_loan_accounts(self):
         # Foreign-currency loans (341) are monetary items under VAS. l10n_vn
